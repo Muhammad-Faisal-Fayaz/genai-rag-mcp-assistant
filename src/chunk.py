@@ -47,3 +47,21 @@ def chunk_text(
             break
         start = end - overlap
     return chunks
+
+
+def deduplicate_chunks(chunks: list[dict]) -> list[dict]:
+    """Remove chunks with identical text, keeping the first occurrence.
+
+    Two chunks count as duplicates when their text matches after
+    normalising whitespace, even if they came from different files —
+    the same paragraph pasted into two documents should only be indexed
+    once. Order is preserved, and the first chunk's metadata wins.
+    """
+    seen: set[str] = set()
+    unique: list[dict] = []
+    for chunk in chunks:
+        key = " ".join(chunk["text"].split())
+        if key not in seen:
+            seen.add(key)
+            unique.append(chunk)
+    return unique

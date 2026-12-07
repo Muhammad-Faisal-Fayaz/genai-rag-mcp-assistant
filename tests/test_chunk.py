@@ -48,3 +48,23 @@ def test_chunk_text_round_trip_offsets():
     chunks = chunk_text(text.strip(), "doc.md", chunk_size=100, overlap=10)
     for chunk in chunks:
         assert text[chunk["start_char"]:chunk["end_char"]] == chunk["text"]
+
+
+def test_deduplicate_chunks_removes_identical_text():
+    from src.chunk import deduplicate_chunks
+
+    chunks = chunk_text("hello world", "a.md") + chunk_text(
+        "hello world", "b.md"
+    ) + chunk_text("something else", "b.md")
+    unique = deduplicate_chunks(chunks)
+    assert len(unique) == 2
+    assert unique[0]["source"] == "a.md"  # first occurrence wins
+    assert unique[1]["text"] == "something else"
+
+
+def test_deduplicate_chunks_keeps_order_and_empty():
+    from src.chunk import deduplicate_chunks
+
+    assert deduplicate_chunks([]) == []
+    chunks = chunk_text("one two three", "a.md")
+    assert deduplicate_chunks(chunks) == chunks
