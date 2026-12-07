@@ -23,5 +23,10 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 EMBEDDING_DIMENSION = 384
 COLLECTION_NAME = "documents"
 
+# Retrieval (Day 4): how many chunks a search returns by default, and
+# how much word overlap counts in the hybrid ranking (0-1).
+DEFAULT_TOP_K = 5
+KEYWORD_WEIGHT = 0.3
+
 # File types the ingester accepts.
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}
