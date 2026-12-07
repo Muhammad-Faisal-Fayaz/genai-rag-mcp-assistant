@@ -1,7 +1,7 @@
 """Configuration for the RAG assistant.
 
-Day 1: paths and chunking settings only. Embedding / LLM settings arrive
-with the retrieval and chat days.
+Day 1: paths and chunking settings. Day 3 adds embedding / vector-store
+settings. LLM settings arrive with the chat days.
 """
 
 from pathlib import Path
@@ -15,6 +15,13 @@ CHROMA_DB_DIR = DATA_DIR / "chroma_db"
 # Chunking (characters, not tokens — simple and dependency-free for Day 1).
 CHUNK_SIZE = 500
 CHUNK_OVERLAP = 50
+
+# Embeddings + vector store (Day 3). all-MiniLM-L6-v2 produces
+# 384-dimensional vectors; keep the dimension in sync with
+# src/embeddings.py (EMBEDDING_DIMENSION).
+EMBEDDING_MODEL = "all-MiniLM-L6-v2"
+EMBEDDING_DIMENSION = 384
+COLLECTION_NAME = "documents"
 
 # File types the ingester accepts.
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}
