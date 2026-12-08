@@ -1,0 +1,75 @@
+[
+  {
+    "expected_keywords": [
+      "retrieval-augmented generation",
+      "grounding"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-0",
+    "question": "What is Retrieval-Augmented Generation?"
+  },
+  {
+    "expected_keywords": [
+      "model context protocol",
+      "external tools"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-2",
+    "question": "What is MCP?"
+  },
+  {
+    "expected_keywords": [
+      "chunking",
+      "deduplication"
+    ],
+    "expected_source": "sample-2.md",
+    "expected_top_chunk_id": "sample-2.md::chunk-0",
+    "question": "What is chunking?"
+  },
+  {
+    "expected_keywords": [
+      "deduplication",
+      "chunking"
+    ],
+    "expected_source": "sample-2.md",
+    "expected_top_chunk_id": "sample-2.md::chunk-0",
+    "question": "Why does deduplication matter?"
+  },
+  {
+    "expected_keywords": [
+      "ingestion",
+      "retrieval",
+      "generation"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-1",
+    "question": "What are the stages of a RAG pipeline?"
+  },
+  {
+    "expected_keywords": [
+      "rag gives an assistant knowledge",
+      "mcp"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-3",
+    "question": "Why combine RAG and MCP?"
+  },
+  {
+    "expected_keywords": [
+      "expose tools",
+      "knowledge base"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-3",
+    "question": "How does an MCP server expose tools?"
+  },
+  {
+    "expected_keywords": [
+      "ingestion",
+      "split into chunks"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-1",
+    "question": "What happens during ingestion?"
+  }
+]

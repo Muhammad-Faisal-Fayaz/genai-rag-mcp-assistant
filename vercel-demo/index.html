@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GenAI RAG + MCP Assistant — Live Demo</title>
+<style>
+  :root { --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #f8fafc; --card: #fff; --accent: #2563eb; --accent-soft: #dbeafe; --good: #15803d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55; }
+  header { background: linear-gradient(135deg, #0f172a, #1e40af); color: #fff; padding: 56px 20px 48px; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
+  header h1 { margin: 0 0 10px; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; }
+  header p { margin: 0; max-width: 620px; color: #cbd5e1; font-size: 17px; }
+  .badges { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+  main { max-width: 860px; margin: -24px auto 0; padding: 0 20px 60px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 8px 30px rgba(15,23,42,.06); }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .tabs button { border: 1px solid var(--line); background: #f1f5f9; color: var(--ink); border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  form { display: flex; gap: 8px; }
+  input { flex: 1; min-width: 0; padding: 13px 14px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 10px; }
+  input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  button.ask { padding: 13px 22px; font-size: 16px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; cursor: pointer; }
+  .chips { margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .chips button { background: #eff6ff; color: #1d4ed8; border: 1px solid var(--accent-soft); font-size: 13px; padding: 6px 12px; margin: 4px 6px 0 0; border-radius: 999px; cursor: pointer; }
+  #status { color: var(--muted); margin: 18px 0 0; }
+  .answer { background: #eff6ff; border: 1px solid var(--accent-soft); border-radius: 12px; padding: 18px; margin-top: 16px; font-size: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 12px; background: var(--card); }
+  .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .score { font-weight: 700; color: var(--good); }
+  h2 { margin: 40px 0 8px; font-size: 22px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
+  .tile b { display: block; margin-bottom: 4px; }
+  .tile p { margin: 0; color: var(--muted); font-size: 14px; }
+  .timeline { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .timeline li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .timeline li b { display: block; font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 14px 16px; font-size: 14px; margin-top: 32px; }
+  footer { color: var(--muted); font-size: 14px; margin-top: 36px; }
+  a { color: var(--accent); }
+  @media (max-width: 560px) { form { flex-direction: column; } button.ask { width: 100%; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>GenAI RAG + MCP Assistant</h1>
+    <p>Ask questions about your documents and get answers grounded in the passages they came from — with citations you can check.</p>
+    <div class="badges"><span class="badge">✓ Complete — all 10 days</span><span class="badge">135 tests passing</span><span class="badge">12/12 evals passing</span><span class="badge">Live on Vercel</span></div>
+  </div>
+</header>
+
+<main>
+  <div class="panel">
+    <div class="tabs">
+      <button id="tab-ask" class="active" type="button">Ask a question</button>
+      <button id="tab-search" type="button">Search passages</button>
+    </div>
+    <form id="form">
+      <input id="q" type="text" placeholder="What is Retrieval-Augmented Generation?" autocomplete="off">
+      <button class="ask" type="submit">Ask</button>
+    </form>
+    <div class="chips">Try:
+      <button type="button" data-q="What is Retrieval-Augmented Generation?">What is RAG?</button>
+      <button type="button" data-q="What is MCP?">What is MCP?</button>
+      <button type="button" data-q="What is chunking?">What is chunking?</button>
+      <button type="button" data-q="Why deduplicate chunks?">Why deduplicate?</button>
+      <button type="button" data-q="What is the capital of France?">Capital of France?</button>
+    </div>
+    <p id="status">Ask about the 2 sample documents (6 chunks). “Capital of France?” shows the honest refusal — nothing relevant in the documents.</p>
+    <div id="answer"></div>
+    <div id="results"></div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="grid">
+    <div class="tile"><b>1 · Ingest</b><p>PDF, text and Markdown files are loaded, cleaned and split into overlapping chunks with source metadata.</p></div>
+    <div class="tile"><b>2 · Retrieve</b><p>The question is matched against the index and the best passages are ranked, with a relevance check.</p></div>
+    <div class="tile"><b>3 · Answer</b><p>The answer is built from the retrieved passages only, and every claim cites its passage.</p></div>
+  </div>
+
+  <h2>What’s inside — 10 days</h2>
+  <ul class="timeline">
+    <li><b>Day 1</b>Setup, ingestion &amp; chunking</li>
+    <li><b>Day 2</b>Batch loading &amp; dedup</li>
+    <li><b>Day 3</b>Embeddings + ChromaDB</li>
+    <li><b>Day 4</b>Hybrid retrieval</li>
+    <li><b>Day 5</b>Chat API with citations</li>
+    <li><b>Day 6</b>Citation quality &amp; refusal</li>
+    <li><b>Day 7</b>MCP server</li>
+    <li><b>Day 8</b>Web UI, upload + chat</li>
+    <li><b>Day 9</b>Evals — 12/12 passing</li>
+    <li><b>Day 10</b>README, demo, done</li>
+  </ul>
+
+  <div class="note"><strong>About this demo:</strong> this page runs a lightweight keyword search over the 6 sample chunks, so it works on Vercel. The full project in the GitHub repo uses local embeddings (<code>all-MiniLM-L6-v2</code>) + ChromaDB, a FastAPI chat API, and a real MCP server — see <a href="https://github.com/Muhammad-Faisal-Fayaz/genai-rag-mcp-assistant">github.com/Muhammad-Faisal-Fayaz/genai-rag-mcp-assistant</a>.</div>
+
+  <footer>Built by Muhammad Faisal Fayaz · Project 1 of a Generative AI series · Python, FastAPI, ChromaDB, MCP</footer>
+</main>
+
+<script>
+  let mode = 'ask';
+  const form = document.getElementById('form');
+  const input = document.getElementById('q');
+  const statusEl = document.getElementById('status');
+  const answerEl = document.getElementById('answer');
+  const resultsEl = document.getElementById('results');
+  const tabAsk = document.getElementById('tab-ask');
+  const tabSearch = document.getElementById('tab-search');
+
+  function setMode(m) {
+    mode = m;
+    tabAsk.classList.toggle('active', m === 'ask');
+    tabSearch.classList.toggle('active', m === 'search');
+    form.querySelector('button.ask').textContent = m === 'ask' ? 'Ask' : 'Search';
+  }
+  tabAsk.addEventListener('click', () => setMode('ask'));
+  tabSearch.addEventListener('click', () => setMode('search'));
+
+  function card(r, i) {
+    const div = document.createElement('div');
+    div.className = 'card';
+    div.innerHTML = '<div class="meta">' + (i + 1) + '. <span class="score">score ' + r.score + '</span> · ' + r.chunk_id + ' · source: ' + r.source + '</div><p></p>';
+    div.querySelector('p').textContent = r.text || r.excerpt || '';
+    return div;
+  }
+
+  async function run(q) {
+    statusEl.textContent = mode === 'ask' ? 'Thinking…' : 'Searching…';
+    answerEl.innerHTML = ''; resultsEl.innerHTML = '';
+    try {
+      if (mode === 'ask') {
+        const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, top_k: 5 }) });
+        const data = await res.json();
+        const a = document.createElement('div');
+        a.className = 'answer';
+        a.textContent = data.answer;
+        answerEl.appendChild(a);
+        if (data.citations && data.citations.length) {
+          statusEl.textContent = 'Answer grounded in ' + data.citations.length + ' passage(s) — every claim cites its source.';
+          data.citations.forEach((c, i) => resultsEl.appendChild(card({ score: c.score, chunk_id: c.chunk_id, source: c.source, text: c.excerpt }, i)));
+        } else {
+          statusEl.textContent = 'No relevant passage found — the assistant refused rather than inventing an answer.';
+        }
+      } else {
+        const res = await fetch('/api/search?q=' + encodeURIComponent(q) + '&top_k=3');
+        const data = await res.json();
+        if (!data.results || !data.results.length) { statusEl.textContent = 'No matching chunks found.'; return; }
+        statusEl.textContent = data.count + ' passage(s) found for “' + data.query + '”';
+        data.results.forEach((r, i) => resultsEl.appendChild(card({ score: r.hybrid_score, chunk_id: r.chunk_id, source: r.source, text: r.text }, i)));
+      }
+    } catch (e) {
+      statusEl.textContent = 'Something went wrong — please try again.';
+    }
+  }
+
+  form.addEventListener('submit', (e) => { e.preventDefault(); if (input.value.trim()) run(input.value.trim()); });
+  document.querySelectorAll('.chips button').forEach((b) => b.addEventListener('click', () => { input.value = b.dataset.q; run(b.dataset.q); }));
+</script>
+</body>
+</html>

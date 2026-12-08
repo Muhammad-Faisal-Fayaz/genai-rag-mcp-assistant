@@ -10,8 +10,9 @@ import uuid
 import pytest
 from fastapi.testclient import TestClient
 
-from src.api import NO_RESULTS_ANSWER, create_app
-from src.llm import BaseLLMProvider, ExtractiveProvider, _first_sentences
+from src.api import NO_RESULTS_ANSWER, cited_numbers, citations_for_answer, create_app
+from src.config import MIN_ANSWER_SCORE
+from src.llm import BaseLLMProvider, ExtractiveProvider, _best_sentences, _first_sentences
 from src.retrieval import Retriever
 from src.vector_store import VectorStore
 
@@ -117,6 +118,60 @@ def test_ask_min_score_can_empty_the_results(client):
     assert body["citations"] == []
 
 
+def test_ask_citations_cover_only_passages_used(client):
+    # Day 6: retrieval returns all 3 chunks, but the extractive
+    # provider only quotes the top 2 — so only 2 citations, and
+    # every [n] in the answer maps to exactly one of them.
+    response = client.post("/ask", json={"question": "What is Retrieval-Augmented Generation?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert len(body["citations"]) == 2
+    assert [c["number"] for c in body["citations"]] == [1, 2]
+    assert [c["chunk_id"] for c in body["citations"]] == [
+        "sample.md::chunk-0",
+        "sample.md::chunk-1",
+    ]
+    assert cited_numbers(body["answer"]) == [1, 2]
+
+
+def test_cited_numbers_deduplicates_and_sorts():
+    assert cited_numbers("Claim [2] and again [2], then [1].") == [1, 2]
+    assert cited_numbers("No markers here.") == []
+
+
+def test_citations_for_answer_ignores_out_of_range_markers():
+    results = [{"chunk_id": "a::chunk-0", "source": "a", "hybrid_score": 0.9, "text": "A."}]
+    citations = citations_for_answer("Quoted [1] and invented [9].", results)
+    assert len(citations) == 1
+    assert citations[0].chunk_id == "a::chunk-0"
+    assert citations[0].number == 1
+    assert citations_for_answer("No markers.", results) == []
+
+
+def test_ask_refuses_irrelevant_question_even_with_results(client):
+    # Day 6 relevance gate: retrieval always returns a nearest chunk,
+    # however weak — "quantum banana stand" scores ~0.04, far below
+    # MIN_ANSWER_SCORE, so the API must refuse, not quote it.
+    assert 0.0 < MIN_ANSWER_SCORE < 0.4  # gate sits between irrelevant and real scores
+    response = client.post("/ask", json={"question": "quantum banana stand"})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answer"] == NO_RESULTS_ANSWER
+    assert body["citations"] == []
+
+
+def test_ask_gate_applies_even_with_low_min_score(client):
+    # A caller setting min_score=0 must not be able to talk the API
+    # into answering an irrelevant question.
+    response = client.post(
+        "/ask", json={"question": "What is the capital of France?", "min_score": 0.0}
+    )
+    assert response.status_code == 200
+    body = response.json()
+    assert body["answer"] == NO_RESULTS_ANSWER
+    assert body["citations"] == []
+
+
 def test_ask_rejects_empty_question(client):
     response = client.post("/ask", json={"question": "   "})
     assert response.status_code == 422
@@ -158,3 +213,82 @@ def test_first_sentences_strips_markdown_headings():
     assert _first_sentences("# Title\n\n## What is RAG?\n\nSome text here.") == (
         "Title What is RAG? Some text here."
     )
+
+
+def test_best_sentences_quotes_the_sentence_that_answers_the_question():
+    # Day 9: a chunk that opens with file-intro boilerplate. The
+    # question is about chunking, so the quote must start at the
+    # chunking sentence, not at "A second sample document …".
+    text = (
+        "A second sample document. "
+        "It is deliberately short: one paragraph about chunking, and one about why deduplication matters. "
+        "Chunking splits a long document into smaller, overlapping pieces so each "
+        "piece fits in an embedding model's context window. "
+        "The overlap keeps a sentence that straddles a boundary from being lost."
+    )
+    quote = _best_sentences(
+        text, "How are long documents split so they fit in the embedding model's context window?"
+    )
+    assert quote.startswith("Chunking splits a long document")
+    assert "overlapping" in quote
+    assert "context window" in quote
+    assert "A second sample document" not in quote
+
+
+def test_best_sentences_falls_back_to_first_sentences_without_overlap():
+    # No sentence shares a word with the question: quote the opening
+    # sentences, as before.
+    text = "First sentence here. Second sentence here. Third sentence here."
+    assert _best_sentences(text, "quantum banana stand") == _first_sentences(text)
+
+
+def test_best_sentences_never_cuts_mid_sentence():
+    text = "Intro sentence here. The key sentence about chunking is here. " + "word " * 200 + "Trailing sentence here."
+    quote = _best_sentences(text, "chunking", max_chars=60)
+    assert quote.startswith("The key sentence about chunking is here.")
+    assert "word word" not in quote
+
+
+def test_best_sentences_drops_a_trailing_chunk_fragment():
+    # Chunks are cut at a character limit, so a chunk can end
+    # mid-sentence; the quote must not end mid-thought.
+    text = (
+        "Each chunk is embedded into a vector and stored in a vector database such as ChromaDB. "
+        "During retrieval, the user's question is embedded the same way and the nearest chunks are fetched. "
+        "During generation, the question and the retrieved"
+    )
+    quote = _best_sentences(text, "What is a vector database used for?")
+    assert quote.endswith("fetched.")
+    assert "During generation" not in quote
+    assert "vector database" in quote
+
+
+def test_best_sentences_keeps_a_lone_truncated_sentence():
+    # A fragment is dropped only when a whole sentence remains;
+    # quoting the only sentence beats quoting nothing.
+    text = "During generation, the question and the retrieved"
+    assert _best_sentences(text, "generation") == text
+
+
+def test_extractive_provider_quotes_relevant_sentence_not_boilerplate():
+    # Day 9 end to end: the provider's answer to the chunking
+    # question must say what chunking does, not quote the file intro.
+    provider = ExtractiveProvider()
+    passage = {
+        "text": (
+            "# A second sample document\n\nThis file exists so Day 2's batch loader has more than one "
+            "document to load. It is deliberately short: one paragraph about chunking, and one about "
+            "why deduplication matters.\n\n## Chunking\n\nChunking splits a long document into smaller, "
+            "overlapping pieces so each piece fits in an embedding model's context window. The overlap "
+            "keeps a sentence that straddles a boundary from being lost."
+        ),
+        "source": "sample-2.md",
+        "chunk_id": "sample-2.md::chunk-0",
+    }
+    answer = provider.generate(
+        "How are long documents split so they fit in the embedding model's context window?",
+        [passage],
+    )
+    assert "overlapping" in answer
+    assert "context window" in answer
+    assert "[1]" in answer

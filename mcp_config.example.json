@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "genai-rag-mcp-assistant": {
+      "args": [
+        "-m",
+        "src.mcp_server"
+      ],
+      "command": "/home/hatch/workspace/projects/genai-rag-mcp-assistant/.venv/bin/python",
+      "cwd": "/home/hatch/workspace/projects/genai-rag-mcp-assistant"
+    }
+  }
+}

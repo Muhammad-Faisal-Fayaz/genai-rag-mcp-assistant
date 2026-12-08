@@ -33,5 +33,16 @@ KEYWORD_WEIGHT = 0.3
 API_HOST = "127.0.0.1"
 API_PORT = 8000
 
+# Answer quality (Day 6): the relevance gate. ``POST /ask`` refuses
+# (with the honest "couldn't find anything" answer) when the best
+# retrieved passage scores below this hybrid score, even if retrieval
+# returned something. Measured on the 6 sample chunks (Day 6):
+# real questions score 0.403 ("What happens during ingestion?") to
+# 0.743 ("What is Retrieval-Augmented Generation?"), while clearly
+# irrelevant questions score 0.000-0.072 ("What is the capital of
+# France?" 0.000, "Who won the football match last night?" 0.072).
+# 0.30 sits between the two groups with room on both sides.
+MIN_ANSWER_SCORE = 0.30
+
 # File types the ingester accepts.
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}

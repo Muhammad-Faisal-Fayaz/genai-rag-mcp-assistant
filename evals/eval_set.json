@@ -1,0 +1,110 @@
+[
+  {
+    "expected_keywords": [
+      "retrieval-augmented generation",
+      "grounding"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-0",
+    "question": "What is Retrieval-Augmented Generation?"
+  },
+  {
+    "expected_keywords": [
+      "model context protocol",
+      "external tools"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-2",
+    "question": "What is MCP?"
+  },
+  {
+    "expected_keywords": [
+      "chunking",
+      "deduplication"
+    ],
+    "expected_source": "sample-2.md",
+    "expected_top_chunk_id": "sample-2.md::chunk-0",
+    "question": "What is chunking?"
+  },
+  {
+    "expected_keywords": [
+      "deduplication",
+      "chunking"
+    ],
+    "expected_source": "sample-2.md",
+    "expected_top_chunk_id": "sample-2.md::chunk-0",
+    "question": "Why does deduplication matter?"
+  },
+  {
+    "expected_keywords": [
+      "ingestion",
+      "retrieval",
+      "generation"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-1",
+    "question": "What are the stages of a RAG pipeline?"
+  },
+  {
+    "expected_keywords": [
+      "rag gives an assistant knowledge",
+      "mcp"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-3",
+    "question": "Why combine RAG and MCP?"
+  },
+  {
+    "expected_keywords": [
+      "expose tools",
+      "knowledge base"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-3",
+    "question": "How does an MCP server expose tools?"
+  },
+  {
+    "expected_keywords": [
+      "ingestion",
+      "split into chunks"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-1",
+    "question": "What happens during ingestion?"
+  },
+  {
+    "expected_keywords": [
+      "overlapping",
+      "context window"
+    ],
+    "expected_source": "sample-2.md",
+    "expected_top_chunk_id": "sample-2.md::chunk-0",
+    "question": "How are long documents split so they fit in the embedding model's context window?"
+  },
+  {
+    "expected_keywords": [
+      "identical chunks",
+      "kept only once"
+    ],
+    "expected_source": "sample-2.md",
+    "expected_top_chunk_id": "sample-2.md::chunk-1",
+    "question": "Why are identical chunks kept only once?"
+  },
+  {
+    "expected_keywords": [
+      "search the knowledge base",
+      "ingest new documents",
+      "list the documents"
+    ],
+    "expected_source": "sample.md",
+    "expected_top_chunk_id": "sample.md::chunk-3",
+    "question": "What tools does the MCP server expose?"
+  },
+  {
+    "expected_keywords": [],
+    "expected_source": null,
+    "expected_top_chunk_id": null,
+    "expects_refusal": true,
+    "question": "What is the capital of France?"
+  }
+]
