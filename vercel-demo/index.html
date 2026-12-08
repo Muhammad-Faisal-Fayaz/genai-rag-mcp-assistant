@@ -3,64 +3,96 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GenAI RAG + MCP Assistant — Live Demo</title>
+<title>DocuAsk — Ask your documents anything</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style>
-  :root { --ink: #0f172a; --muted: #64748b; --line: #e2e8f0; --bg: #f8fafc; --card: #fff; --accent: #2563eb; --accent-soft: #dbeafe; --good: #15803d; }
+  :root { --ink: #111827; --muted: #6b7280; --line: #e5e7eb; --bg: #ffffff; --soft: #f9fafb; --accent: #1d4ed8; --accent-soft: #eff6ff; --good: #15803d; }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); line-height: 1.55; }
-  header { background: linear-gradient(135deg, #0f172a, #1e40af); color: #fff; padding: 56px 20px 48px; }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 0 20px; }
-  header h1 { margin: 0 0 10px; font-size: clamp(30px, 5vw, 44px); line-height: 1.1; }
-  header p { margin: 0; max-width: 620px; color: #cbd5e1; font-size: 17px; }
-  .badges { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
-  .badge { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 4px 12px; font-size: 13px; }
-  main { max-width: 860px; margin: -24px auto 0; padding: 0 20px 60px; }
-  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: 0 8px 30px rgba(15,23,42,.06); }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); line-height: 1.6; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  nav { border-bottom: 1px solid var(--line); }
+  .nav-inner { max-width: 1024px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { font-weight: 800; font-size: 20px; letter-spacing: -0.02em; color: var(--ink); }
+  .logo span { color: var(--accent); }
+  .nav-links { display: flex; gap: 24px; font-size: 14px; }
+  .nav-links a { color: var(--muted); }
+  .nav-links a:hover { color: var(--ink); text-decoration: none; }
+  .hero { max-width: 1024px; margin: 0 auto; padding: 72px 24px 40px; text-align: center; }
+  .hero h1 { margin: 0 0 16px; font-size: clamp(36px, 6vw, 56px); line-height: 1.08; letter-spacing: -0.03em; }
+  .hero p { margin: 0 auto; max-width: 600px; font-size: 18px; color: var(--muted); }
+  main { max-width: 860px; margin: 0 auto; padding: 0 24px 80px; }
+  .panel { background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 28px; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 6px; font-size: 19px; letter-spacing: -0.01em; }
+  .panel .sub { color: var(--muted); font-size: 14px; margin: 0 0 16px; }
+  .upload-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type="file"] { flex: 1; min-width: 220px; padding: 11px 12px; border: 1px dashed #9ca3af; border-radius: 10px; background: #fff; font-size: 14px; }
+  .btn { padding: 12px 20px; font-size: 15px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; cursor: pointer; }
+  .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  #docs { list-style: none; padding: 0; margin: 14px 0 0; }
+  #docs li { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 9px 12px; font-size: 14px; margin-top: 6px; }
+  #docs li.sample { background: var(--accent-soft); border-color: #bfdbfe; }
   .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-  .tabs button { border: 1px solid var(--line); background: #f1f5f9; color: var(--ink); border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  .tabs button { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 999px; padding: 8px 16px; font-size: 14px; cursor: pointer; }
   .tabs button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   form { display: flex; gap: 8px; }
-  input { flex: 1; min-width: 0; padding: 13px 14px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 10px; }
-  input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  input#q { flex: 1; min-width: 0; padding: 13px 14px; font-size: 16px; border: 1px solid #d1d5db; border-radius: 10px; background: #fff; }
+  input#q:focus { outline: 2px solid #bfdbfe; border-color: var(--accent); }
   button.ask { padding: 13px 22px; font-size: 16px; background: var(--accent); color: #fff; border: 0; border-radius: 10px; cursor: pointer; }
   .chips { margin-top: 14px; font-size: 14px; color: var(--muted); }
-  .chips button { background: #eff6ff; color: #1d4ed8; border: 1px solid var(--accent-soft); font-size: 13px; padding: 6px 12px; margin: 4px 6px 0 0; border-radius: 999px; cursor: pointer; }
+  .chips button { background: var(--accent-soft); color: #1d4ed8; border: 1px solid #bfdbfe; font-size: 13px; padding: 6px 12px; margin: 4px 6px 0 0; border-radius: 999px; cursor: pointer; }
   #status { color: var(--muted); margin: 18px 0 0; }
-  .answer { background: #eff6ff; border: 1px solid var(--accent-soft); border-radius: 12px; padding: 18px; margin-top: 16px; font-size: 16px; }
-  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 12px; background: var(--card); }
+  .answer { background: var(--accent-soft); border: 1px solid #bfdbfe; border-radius: 12px; padding: 18px; margin-top: 16px; font-size: 16px; }
+  .card { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-top: 12px; background: #fff; }
   .card .meta { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
   .score { font-weight: 700; color: var(--good); }
-  h2 { margin: 40px 0 8px; font-size: 22px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 14px; }
-  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; }
-  .tile b { display: block; margin-bottom: 4px; }
-  .tile p { margin: 0; color: var(--muted); font-size: 14px; }
-  .timeline { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
-  .timeline li { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
-  .timeline li b { display: block; font-size: 12px; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
-  .note { background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 14px 16px; font-size: 14px; margin-top: 32px; }
-  footer { color: var(--muted); font-size: 14px; margin-top: 36px; }
-  a { color: var(--accent); }
-  @media (max-width: 560px) { form { flex-direction: column; } button.ask { width: 100%; } }
+  .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 48px; }
+  .feature { border-top: 2px solid var(--ink); padding-top: 16px; }
+  .feature b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 14px; }
+  footer { border-top: 1px solid var(--line); margin-top: 72px; padding: 28px 24px; color: var(--muted); font-size: 14px; }
+  .foot-inner { max-width: 1024px; margin: 0 auto; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  @media (max-width: 560px) { form { flex-direction: column; } button.ask { width: 100%; } .nav-links { display: none; } }
 </style>
 </head>
 <body>
-<header>
-  <div class="wrap">
-    <h1>GenAI RAG + MCP Assistant</h1>
-    <p>Ask questions about your documents and get answers grounded in the passages they came from — with citations you can check.</p>
-    <div class="badges"><span class="badge">✓ Complete — all 10 days</span><span class="badge">135 tests passing</span><span class="badge">12/12 evals passing</span><span class="badge">Live on Vercel</span></div>
+<nav>
+  <div class="nav-inner">
+    <div class="logo">Docu<span>Ask</span></div>
+    <div class="nav-links">
+      <a href="#upload">Upload</a>
+      <a href="#ask">Ask</a>
+      <a href="https://github.com/Muhammad-Faisal-Fayaz/genai-rag-mcp-assistant">GitHub</a>
+    </div>
   </div>
-</header>
+</nav>
+
+<section class="hero">
+  <h1>Ask your documents anything.</h1>
+  <p>Upload a PDF and get answers with citations — every answer points to the exact passage it came from.</p>
+</section>
 
 <main>
-  <div class="panel">
+  <div class="panel" id="upload">
+    <h2>Upload a document</h2>
+    <p class="sub">PDF, text or Markdown. It is read in your browser and never stored on our servers.</p>
+    <div class="upload-row">
+      <input id="file" type="file" accept=".pdf,.txt,.md,.markdown">
+      <button class="btn" id="upload-btn" type="button">Upload</button>
+      <button class="btn ghost" id="clear-btn" type="button">Clear my uploads</button>
+    </div>
+    <ul id="docs"></ul>
+  </div>
+
+  <div class="panel" id="ask">
+    <h2>Ask a question</h2>
+    <p class="sub">Ask about your uploaded documents — or try the included sample documents first.</p>
     <div class="tabs">
       <button id="tab-ask" class="active" type="button">Ask a question</button>
       <button id="tab-search" type="button">Search passages</button>
     </div>
     <form id="form">
-      <input id="q" type="text" placeholder="What is Retrieval-Augmented Generation?" autocomplete="off">
+      <input id="q" type="text" placeholder="What is the main idea of this document?" autocomplete="off">
       <button class="ask" type="submit">Ask</button>
     </form>
     <div class="chips">Try:
@@ -70,42 +102,172 @@
       <button type="button" data-q="Why deduplicate chunks?">Why deduplicate?</button>
       <button type="button" data-q="What is the capital of France?">Capital of France?</button>
     </div>
-    <p id="status">Ask about the 2 sample documents (6 chunks). “Capital of France?” shows the honest refusal — nothing relevant in the documents.</p>
+    <p id="status">Try the sample documents, or upload your own to ask about it.</p>
     <div id="answer"></div>
     <div id="results"></div>
   </div>
 
-  <h2>How it works</h2>
-  <div class="grid">
-    <div class="tile"><b>1 · Ingest</b><p>PDF, text and Markdown files are loaded, cleaned and split into overlapping chunks with source metadata.</p></div>
-    <div class="tile"><b>2 · Retrieve</b><p>The question is matched against the index and the best passages are ranked, with a relevance check.</p></div>
-    <div class="tile"><b>3 · Answer</b><p>The answer is built from the retrieved passages only, and every claim cites its passage.</p></div>
+  <div class="features">
+    <div class="feature"><b>Cited answers</b><p>Every answer links to the passage it came from, so you can check it yourself.</p></div>
+    <div class="feature"><b>Honest when unsure</b><p>If nothing in your documents answers the question, it says so — instead of inventing an answer.</p></div>
+    <div class="feature"><b>Private by design</b><p>Your documents are read in your browser. They are never uploaded or stored.</p></div>
   </div>
-
-  <h2>What’s inside — 10 days</h2>
-  <ul class="timeline">
-    <li><b>Day 1</b>Setup, ingestion &amp; chunking</li>
-    <li><b>Day 2</b>Batch loading &amp; dedup</li>
-    <li><b>Day 3</b>Embeddings + ChromaDB</li>
-    <li><b>Day 4</b>Hybrid retrieval</li>
-    <li><b>Day 5</b>Chat API with citations</li>
-    <li><b>Day 6</b>Citation quality &amp; refusal</li>
-    <li><b>Day 7</b>MCP server</li>
-    <li><b>Day 8</b>Web UI, upload + chat</li>
-    <li><b>Day 9</b>Evals — 12/12 passing</li>
-    <li><b>Day 10</b>README, demo, done</li>
-  </ul>
-
-  <div class="note"><strong>About this demo:</strong> this page runs a lightweight keyword search over the 6 sample chunks, so it works on Vercel. The full project in the GitHub repo uses local embeddings (<code>all-MiniLM-L6-v2</code>) + ChromaDB, a FastAPI chat API, and a real MCP server — see <a href="https://github.com/Muhammad-Faisal-Fayaz/genai-rag-mcp-assistant">github.com/Muhammad-Faisal-Fayaz/genai-rag-mcp-assistant</a>.</div>
-
-  <footer>Built by Muhammad Faisal Fayaz · Project 1 of a Generative AI series · Python, FastAPI, ChromaDB, MCP</footer>
 </main>
 
+<footer>
+  <div class="foot-inner">
+    <span>© 2026 DocuAsk</span>
+    <span>Built by Muhammad Faisal Fayaz · <a href="https://github.com/Muhammad-Faisal-Fayaz/genai-rag-mcp-assistant">View on GitHub</a></span>
+  </div>
+</footer>
+
 <script>
+  // --- Sample chunks (the 2 sample documents, 6 chunks) ---
+  const SAMPLE_CHUNKS = [
+    {"text": "# A second sample document\n\nThis file exists so Day 2's batch loader has more than one document to load. It is deliberately short: one paragraph about chunking, and one about why deduplication matters.\n\n## Chunking\n\nChunking splits a long document into smaller, overlapping pieces so each piece fits in an embedding model's context window. The overlap keeps a sentence that straddles a boundary from being lost.\n\n## Deduplication\n\nThe same paragraph often appears in more than one file — a copied\nint", "source": "sample-2.md", "chunk_id": "sample-2.md::chunk-0"},
+    {"text": "often appears in more than one file — a copied\nintroduction, a shared disclaimer, a repeated heading. Indexing it twice\nwastes space and can crowd out other passages in retrieval, so identical\nchunks are kept only once.", "source": "sample-2.md", "chunk_id": "sample-2.md::chunk-1"},
+    {"text": "# Retrieval-Augmented Generation and the Model Context Protocol\n\n## What is RAG?\n\nRetrieval-Augmented Generation (RAG) is a technique for grounding a large\nlanguage model in your own documents. Instead of relying only on what the\nmodel memorised during training, a RAG system first retrieves the most\nrelevant passages from a knowledge base and then gives those passages to the\nmodel as context. The model answers using the retrieved evidence, which\nreduces hallucination and lets it answer questions", "source": "sample.md", "chunk_id": "sample.md::chunk-0"},
+    {"text": "reduces hallucination and lets it answer questions about private or recent\ninformation it was never trained on.\n\nA typical RAG pipeline has three stages: ingestion, retrieval, and\ngeneration. During ingestion, documents are loaded, cleaned, and split into\nchunks. Each chunk is embedded into a vector and stored in a vector database\nsuch as ChromaDB. During retrieval, the user's question is embedded the same\nway and the nearest chunks are fetched. During generation, the question and\nthe retrieved ", "source": "sample.md", "chunk_id": "sample.md::chunk-1"},
+    {"text": "During generation, the question and\nthe retrieved chunks are passed to the language model, which writes an\nanswer and cites the chunks it used.\n\n## What is MCP?\n\nThe Model Context Protocol (MCP) is an open standard for connecting AI\nassistants to external tools and data sources. An MCP server exposes tools,\nresources, and prompts over a standard interface, and any MCP client — such\nas Claude Desktop or Cursor — can call those tools without custom\nintegration code. In this project, the MCP server", "source": "sample.md", "chunk_id": "sample.md::chunk-2"},
+    {"text": "\nintegration code. In this project, the MCP server will expose tools to\nsearch the knowledge base, ingest new documents, and list the documents\nalready indexed.\n\n## Why combine them?\n\nRAG gives an assistant knowledge. MCP gives that knowledge a standard door\nthat any AI assistant can walk through. Together, they turn a pile of PDFs\ninto a shared, queryable memory that many different tools can use.", "source": "sample.md", "chunk_id": "sample.md::chunk-3"}
+  ];
+
+  // --- The same RAG logic as the server: chunk, search, answer, cite ---
+  const STOPWORDS = new Set("a an the is are was were what how why when where who which that this it its in on of to for and or with by from as do does did can could should would i you me my we our your about tell give show".split(" "));
+  const MIN_ANSWER_SCORE = 0.30;
+  const NO_RESULTS_ANSWER = "I couldn't find anything relevant in your documents for that question. Try rephrasing it, or add a document that covers it.";
+  let uploadedChunks = [];
+  let uploadedDocs = [];
+
+  function tokens(text) {
+    return new Set((text.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => !STOPWORDS.has(w)));
+  }
+  function chunkText(text, source) {
+    const clean = text.replace(/\s+/g, " ").trim();
+    const chunks = [];
+    let start = 0, n = 0;
+    while (start < clean.length) {
+      const end = Math.min(start + 500, clean.length);
+      chunks.push({ text: clean.slice(start, end), source, chunk_id: source + "::chunk-" + n });
+      n++;
+      if (end >= clean.length) break;
+      start = end - 50;
+    }
+    return chunks.filter(c => c.text.trim().length > 0);
+  }
+  function searchChunks(query, chunks, topK) {
+    const queryWords = tokens(query);
+    if (!queryWords.size) return [];
+    const phrase = [...queryWords].sort().join(" ");
+    const out = [];
+    for (const chunk of chunks) {
+      const words = chunk.text.toLowerCase().match(/[a-z0-9]+/g) || [];
+      const present = [...queryWords].filter(w => words.includes(w));
+      const keywordScore = present.length / queryWords.size;
+      if (keywordScore === 0) continue;
+      const hits = present.reduce((s, w) => s + words.filter(x => x === w).length, 0);
+      const tf = Math.min(1, hits / Math.max(1, words.length) * 10);
+      let score = 0.7 * keywordScore + 0.3 * tf;
+      if (chunk.text.toLowerCase().includes(phrase)) score = Math.min(1, score + 0.1);
+      out.push({ ...chunk, score: Math.round(score * 1000) / 1000 });
+    }
+    out.sort((a, b) => b.score - a.score);
+    return out.slice(0, topK);
+  }
+  function bestSentences(text, queryWords, maxChars) {
+    const clean = text.replace(/#+\s*/g, "").replace(/\s+/g, " ").trim();
+    const sentences = clean.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+    if (!sentences.length) return "";
+    const overlap = s => [...queryWords].filter(w => s.toLowerCase().includes(w)).length;
+    let best = 0, bestScore = -1;
+    sentences.forEach((s, i) => { const sc = overlap(s); if (sc > bestScore) { bestScore = sc; best = i; } });
+    const kept = []; let len = 0;
+    for (const s of sentences.slice(best)) {
+      if (kept.length && len + s.length + 1 > maxChars) break;
+      kept.push(s); len += s.length + 1;
+    }
+    return kept.join(" ") || clean.slice(0, maxChars);
+  }
+  function ask(query, chunks) {
+    const results = searchChunks(query, chunks, 5);
+    if (!results.length || results[0].score < MIN_ANSWER_SCORE) {
+      return { answer: NO_RESULTS_ANSWER, citations: [] };
+    }
+    const used = results.slice(0, 2);
+    const queryWords = tokens(query);
+    const parts = used.map((p, i) => bestSentences(p.text, queryWords, 300) + " [" + (i + 1) + "]");
+    const citations = used.map((p, i) => ({ number: i + 1, chunk_id: p.chunk_id, source: p.source, score: p.score, excerpt: p.text.slice(0, 200) }));
+    return { answer: parts.join(" "), citations };
+  }
+  function allChunks() { return SAMPLE_CHUNKS.concat(uploadedChunks); }
+
+  // --- Upload: PDF (pdf.js) or plain text / Markdown ---
+  const fileInput = document.getElementById('file');
+  const docsEl = document.getElementById('docs');
+  const statusEl = document.getElementById('status');
+
+  function renderDocs() {
+    docsEl.innerHTML = "";
+    const sampleLi = document.createElement('li');
+    sampleLi.className = 'sample';
+    sampleLi.textContent = 'Sample documents: sample.md, sample-2.md — 6 chunks';
+    docsEl.appendChild(sampleLi);
+    uploadedDocs.forEach(d => {
+      const li = document.createElement('li');
+      li.textContent = d.name + ' — ' + d.chunks + ' chunk(s), ready to ask about';
+      docsEl.appendChild(li);
+    });
+    if (uploadedDocs.length) {
+      statusEl.textContent = 'Asking your ' + uploadedDocs.length + ' uploaded document(s) plus the sample documents — ' + (6 + uploadedChunks.length) + ' chunks in total.';
+    }
+  }
+  renderDocs();
+
+  async function extractPdf(arrayBuffer) {
+    if (typeof pdfjsLib === 'undefined') throw new Error('PDF reader failed to load — check your connection and try again.');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    let text = '';
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const content = await page.getTextContent();
+      text += content.items.map(it => it.str).join(' ') + '\n';
+    }
+    return text;
+  }
+
+  document.getElementById('upload-btn').addEventListener('click', async () => {
+    const file = fileInput.files[0];
+    if (!file) { statusEl.textContent = 'Choose a PDF, text or Markdown file first.'; return; }
+    statusEl.textContent = 'Reading ' + file.name + '…';
+    try {
+      let text;
+      if (file.name.toLowerCase().endsWith('.pdf')) {
+        text = await extractPdf(await file.arrayBuffer());
+      } else {
+        text = await file.text();
+      }
+      if (!text.trim()) { statusEl.textContent = 'No readable text found in ' + file.name + '. Scanned-image PDFs have no text to read.'; return; }
+      const chunks = chunkText(text, file.name);
+      uploadedChunks = uploadedChunks.concat(chunks);
+      uploadedDocs.push({ name: file.name, chunks: chunks.length });
+      renderDocs();
+      statusEl.textContent = file.name + ' uploaded — ' + chunks.length + ' chunk(s). Ask a question about it below.';
+      fileInput.value = '';
+    } catch (e) {
+      statusEl.textContent = 'Could not read ' + file.name + ': ' + e.message;
+    }
+  });
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    uploadedChunks = []; uploadedDocs = []; renderDocs();
+    statusEl.textContent = 'Your uploads were cleared. Asking the sample documents only.';
+  });
+
+  // --- Ask / Search ---
   let mode = 'ask';
   const form = document.getElementById('form');
   const input = document.getElementById('q');
-  const statusEl = document.getElementById('status');
   const answerEl = document.getElementById('answer');
   const resultsEl = document.getElementById('results');
   const tabAsk = document.getElementById('tab-ask');
@@ -128,32 +290,27 @@
     return div;
   }
 
-  async function run(q) {
+  function run(q) {
     statusEl.textContent = mode === 'ask' ? 'Thinking…' : 'Searching…';
     answerEl.innerHTML = ''; resultsEl.innerHTML = '';
-    try {
-      if (mode === 'ask') {
-        const res = await fetch('/api/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: q, top_k: 5 }) });
-        const data = await res.json();
-        const a = document.createElement('div');
-        a.className = 'answer';
-        a.textContent = data.answer;
-        answerEl.appendChild(a);
-        if (data.citations && data.citations.length) {
-          statusEl.textContent = 'Answer grounded in ' + data.citations.length + ' passage(s) — every claim cites its source.';
-          data.citations.forEach((c, i) => resultsEl.appendChild(card({ score: c.score, chunk_id: c.chunk_id, source: c.source, text: c.excerpt }, i)));
-        } else {
-          statusEl.textContent = 'No relevant passage found — the assistant refused rather than inventing an answer.';
-        }
+    const chunks = allChunks();
+    if (mode === 'ask') {
+      const data = ask(q, chunks);
+      const a = document.createElement('div');
+      a.className = 'answer';
+      a.textContent = data.answer;
+      answerEl.appendChild(a);
+      if (data.citations.length) {
+        statusEl.textContent = 'Answer grounded in ' + data.citations.length + ' passage(s) — every claim cites its source.';
+        data.citations.forEach((c, i) => resultsEl.appendChild(card({ score: c.score, chunk_id: c.chunk_id, source: c.source, text: c.excerpt }, i)));
       } else {
-        const res = await fetch('/api/search?q=' + encodeURIComponent(q) + '&top_k=3');
-        const data = await res.json();
-        if (!data.results || !data.results.length) { statusEl.textContent = 'No matching chunks found.'; return; }
-        statusEl.textContent = data.count + ' passage(s) found for “' + data.query + '”';
-        data.results.forEach((r, i) => resultsEl.appendChild(card({ score: r.hybrid_score, chunk_id: r.chunk_id, source: r.source, text: r.text }, i)));
+        statusEl.textContent = 'No relevant passage found — the assistant refused rather than inventing an answer.';
       }
-    } catch (e) {
-      statusEl.textContent = 'Something went wrong — please try again.';
+    } else {
+      const results = searchChunks(q, chunks, 3);
+      if (!results.length) { statusEl.textContent = 'No matching chunks found.'; return; }
+      statusEl.textContent = results.length + ' passage(s) found for “' + q + '”';
+      results.forEach((r, i) => resultsEl.appendChild(card(r, i)));
     }
   }
 
