@@ -1,7 +1,8 @@
 """Configuration for the RAG assistant.
 
 Day 1: paths and chunking settings. Day 3 adds embedding / vector-store
-settings. LLM settings arrive with the chat days.
+settings. Day 5 adds the chat API settings; the LLM provider
+interface lives in ``src.llm``.
 """
 
 from pathlib import Path
@@ -27,6 +28,10 @@ COLLECTION_NAME = "documents"
 # how much word overlap counts in the hybrid ranking (0-1).
 DEFAULT_TOP_K = 5
 KEYWORD_WEIGHT = 0.3
+
+# Chat API (Day 5): where ``python -m src.api`` listens.
+API_HOST = "127.0.0.1"
+API_PORT = 8000
 
 # File types the ingester accepts.
 SUPPORTED_EXTENSIONS = {".pdf", ".txt", ".md"}

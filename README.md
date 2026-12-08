@@ -2,14 +2,14 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/tests-41%20passed-brightgreen.svg)](#testing)
-[![Status](https://img.shields.io/badge/status-Day%204%20of%2010-orange.svg)](#roadmap)
+[![Tests](https://img.shields.io/badge/tests-56%20passed-brightgreen.svg)](#testing)
+[![Status](https://img.shields.io/badge/status-Day%205%20of%2010-orange.svg)](#roadmap)
 
 A document Q&A assistant built with **Retrieval-Augmented Generation (RAG)** and exposed through a **Model Context Protocol (MCP)** server — **Project 1 of a 10-day Generative AI series**.
 
 Upload your own documents (PDF, text, Markdown), ask questions in plain language, and get answers grounded in your documents — with citations to the exact passages used. No paid API key is needed for the core pipeline: embeddings and retrieval run fully locally.
 
-> **Live status:** Days 1–4 are complete and tested. Day 5 (RAG chat API) is next.
+> **Live status:** Days 1–5 are complete and tested. Day 6 (citations and answer quality) is next.
 
 ---
 
@@ -156,6 +156,17 @@ for r in results:
 
 Each result includes `text`, `source`, `chunk_id`, character offsets, `distance`, plus `score` (embedding similarity, 0–1), `keyword_score` (word overlap, 0–1), and `hybrid_score` (the blend actually ranked on).
 
+### 4. Ask questions over HTTP
+
+```bash
+uvicorn src.api:app --host 127.0.0.1 --port 8000
+curl -X POST http://127.0.0.1:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is Retrieval-Augmented Generation?"}'
+```
+
+Returns the answer plus one citation per passage used — chunk id, source file, hybrid score and excerpt — so every claim can be checked against its source. `GET /health` reports the indexed chunk count, and interactive docs live at `/docs`. With no results the API says so honestly instead of inventing an answer. The default provider is a local extractive stub (no API key); a real model provider can replace it later without changing the API — see [`docs/DAY5.md`](docs/DAY5.md).
+
 ## Example output
 
 ```text
@@ -180,12 +191,15 @@ The top result is the correct "What is RAG?" passage from `sample.md`, and `--so
 │   ├── chunk.py         # split text into overlapping chunks, deduplicate
 │   ├── embeddings.py    # local sentence-transformers embeddings (Day 3)
 │   ├── vector_store.py  # ChromaDB store, index_folder, CLI (Day 3)
-│   └── retrieval.py     # search API, hybrid ranking, filters, CLI (Day 4)
+│   ├── retrieval.py     # search API, hybrid ranking, filters, CLI (Day 4)
+│   ├── llm.py           # LLM provider interface + local extractive stub (Day 5)
+│   └── api.py           # FastAPI chat API: POST /ask with citations (Day 5)
 ├── tests/
 │   ├── test_ingest.py
 │   ├── test_chunk.py
 │   ├── test_vector_store.py
-│   └── test_retrieval.py
+│   ├── test_retrieval.py
+│   └── test_api.py
 ├── data/
 │   ├── sample.md        # sample document about RAG and MCP
 │   └── sample-2.md      # second sample document (batch loading)
@@ -194,7 +208,8 @@ The top result is the correct "What is RAG?" passage from `sample.md`, and `--so
 │   ├── DAY1.md
 │   ├── DAY2.md
 │   ├── DAY3.md
-│   └── DAY4.md          # what Day 4 delivered, with verification
+│   ├── DAY4.md
+│   └── DAY5.md          # what Day 5 delivered, with verification
 ├── requirements.txt
 └── README.md
 ```
@@ -207,9 +222,9 @@ The persisted ChromaDB index (`data/chroma_db/`) and virtual environment are git
 python -m pytest -q
 ```
 
-**41 tests passing** (Days 1–4), covering ingestion, chunking, deduplication, embeddings, vector-store indexing and retrieval, hybrid ranking, source/min-score filtering, and both CLIs. Retrieval tests use an in-memory ChromaDB collection, so they never touch `data/chroma_db/`.
+**56 tests passing** (Days 1–5), covering ingestion, chunking, deduplication, embeddings, vector-store indexing and retrieval, hybrid ranking, source/min-score filtering, both CLIs, and the chat API with its citation and validation rules. Retrieval and API tests use an in-memory ChromaDB collection, so they never touch `data/chroma_db/`.
 
-See [`docs/DAY4.md`](docs/DAY4.md) for the latest day's verification, and [`docs/PLAN.md`](docs/PLAN.md) for the full 10-day plan.
+See [`docs/DAY5.md`](docs/DAY5.md) for the latest day's verification, and [`docs/PLAN.md`](docs/PLAN.md) for the full 10-day plan.
 
 ## Roadmap
 
@@ -219,8 +234,8 @@ See [`docs/DAY4.md`](docs/DAY4.md) for the latest day's verification, and [`docs
 | 2 | Ingestion polish: batch loading, metadata, CLI | ✅ Done |
 | 3 | Embeddings + ChromaDB vector store | ✅ Done |
 | 4 | Retrieval: search, ranking, top-k | ✅ Done |
-| 5 | RAG chat API (FastAPI) | Next |
-| 6 | Citations and answer quality | Planned |
+| 5 | RAG chat API (FastAPI) | ✅ Done |
+| 6 | Citations and answer quality | Next |
 | 7 | MCP server (`search`, `ingest`, `list-documents`) | Planned |
 | 8 | Web UI | Planned |
 | 9 | Evals + polish | Planned |
